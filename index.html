@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أسود النار - Lions of Fire</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#0d0b08;--bg2:#1a1510;--card:#231e16;--border:#3d3428;--text:#f5e6d3;--muted:#8a7e6e;--accent:#e8720c;--accent2:#ff9f1c;--danger:#c0392b;--success:#27ae60;--player:#1a3a4a;--enemy:#6a1a0a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh;width:100vw}
+.font-amiri{font-family:'Amiri',serif}
+
+/* شاشة العنوان */
+#titleScreen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0d0b08 0%,#1a0f05 50%,#2a1508 100%);z-index:100;transition:opacity .8s,transform .8s}
+#titleScreen.out{opacity:0;transform:scale(1.1);pointer-events:none}
+.title-glow{text-shadow:0 0 40px rgba(232,114,12,.6),0 0 80px rgba(232,114,12,.3);animation:tp 3s ease-in-out infinite}
+@keyframes tp{0%,100%{text-shadow:0 0 40px rgba(232,114,12,.6),0 0 80px rgba(232,114,12,.3)}50%{text-shadow:0 0 60px rgba(232,114,12,.8),0 0 120px rgba(232,114,12,.4)}}
+.ember{position:absolute;width:3px;height:3px;background:var(--accent);border-radius:50%;animation:fu linear infinite;opacity:0}
+@keyframes fu{0%{opacity:0;transform:translateY(0) scale(1)}10%{opacity:1}90%{opacity:.4}100%{opacity:0;transform:translateY(-100vh) scale(.2)}}
+.start-btn{background:linear-gradient(135deg,var(--accent),#b85a08);border:2px solid var(--accent2);padding:14px 52px;font-size:1.25rem;font-weight:700;color:#fff;border-radius:8px;cursor:pointer;transition:all .3s;font-family:'Cairo',sans-serif}
+.start-btn:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(232,114,12,.4)}
+
+/* شاشة اللعبة */
+#gameScreen{display:none;flex-direction:column;height:100vh;width:100vw}
+#gameScreen.on{display:flex}
+#topBar{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:var(--bg2);border-bottom:1px solid var(--border);min-height:48px;flex-wrap:wrap;gap:6px;z-index:10}
+.res-item{display:flex;align-items:center;gap:5px;padding:3px 10px;background:var(--card);border-radius:5px;border:1px solid var(--border);font-size:.8rem}
+.res-icon{width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#fff;font-weight:700}
+
+#mainArea{flex:1;display:flex;position:relative;overflow:hidden}
+#battleCanvas{flex:1;display:block;cursor:pointer}
+
+/* اللوحة الجانبية */
+#sidePanel{width:240px;background:var(--bg2);border-right:1px solid var(--border);padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.pnl{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px}
+.pnl-t{font-size:.75rem;color:var(--muted);margin-bottom:6px;font-weight:600}
+.u-card{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:5px;cursor:pointer;transition:background .2s;font-size:.75rem;border:1px solid transparent}
+.u-card:hover{background:rgba(232,114,12,.08)}
+.u-card.sel{background:rgba(232,114,12,.15);border-color:var(--accent)}
+.u-ico{width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.65rem;color:#fff;flex-shrink:0}
+.hp-bg{width:100%;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.hp-f{height:100%;border-radius:2px;transition:width .4s}
+.d-stat{display:flex;justify-content:space-between;font-size:.72rem;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.d-stat:last-child{border:none}
+
+/* اللوحة السفلية */
+#bottomPanel{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:var(--bg2);border-top:1px solid var(--border);min-height:56px;gap:8px;z-index:10;flex-wrap:wrap}
+.cmd{padding:7px 14px;border-radius:5px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:'Cairo',sans-serif;font-size:.8rem;font-weight:600;transition:all .2s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.cmd:hover{border-color:var(--accent);background:rgba(232,114,12,.08)}
+.cmd.act{border-color:var(--accent);background:rgba(232,114,12,.18);color:var(--accent)}
+.cmd:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+.cmd.end{background:linear-gradient(135deg,var(--accent),#b85a08);border-color:var(--accent2);color:#fff}
+.cmd.end:hover{box-shadow:0 4px 15px rgba(232,114,12,.3)}
+.fm-btn{padding:3px 8px;border-radius:3px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;font-family:'Cairo',sans-serif;font-size:.68rem;transition:all .2s}
+.fm-btn:hover{border-color:var(--accent);color:var(--text)}
+.fm-btn.act{border-color:var(--accent);background:rgba(232,114,12,.12);color:var(--accent)}
+
+/* تراكبات */
+#phaseOvl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,11,8,.88);z-index:50;opacity:0;pointer-events:none;transition:opacity .35s}
+#phaseOvl.on{opacity:1;pointer-events:auto}
+.ph-txt{font-family:'Amiri',serif;font-size:2.8rem;font-weight:700;color:var(--accent);text-shadow:0 0 40px rgba(232,114,12,.5);animation:phIn .5s ease-out}
+@keyframes phIn{from{transform:scale(2);opacity:0}to{transform:scale(1);opacity:1}}
+
+#endScreen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(13,11,8,.96);z-index:80;opacity:0;pointer-events:none;transition:opacity .5s}
+#endScreen.on{opacity:1;pointer-events:auto}
+
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-20px);padding:8px 22px;border-radius:7px;font-size:.85rem;font-weight:600;z-index:60;opacity:0;transition:all .35s;pointer-events:none;background:var(--card);border:1px solid var(--accent);color:var(--accent)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:var(--danger);color:var(--danger)}
+.toast.ok{border-color:var(--success);color:var(--success)}
+
+.weather-badge{padding:3px 10px;border-radius:12px;font-size:.78rem;font-weight:600;display:flex;align-items:center;gap:5px}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:860px){#sidePanel{display:none}}
+</style>
+</head>
+<body>
+
+<!-- ====== شاشة العنوان ====== -->
+<div id="titleScreen">
+  <div id="embers"></div>
+  <div class="relative z-10 text-center px-4">
+    <p class="text-sm tracking-[.3em] mb-3" style="color:var(--muted)">مملكة الرمال السوداء تُسترد</p>
+    <h1 class="font-amiri text-6xl md:text-7xl font-bold title-glow mb-2" style="color:var(--accent)">أسود النار</h1>
+    <p class="text-lg mb-1" style="color:var(--accent2);opacity:.7">Lions of Fire</p>
+    <p class="text-sm max-w-md mx-auto mt-4 mb-8 leading-relaxed" style="color:var(--muted)">
+      عاد القائد المُنفى "مالك بن نار" لتحرير مملكته من تحالف الكيانات النارية.
+      اصنع تشكيلاتك، استغل الطقس، وأدر مواردك بحكمة لاستعادة "قلب الرمال".
+    </p>
+    <button class="start-btn" onclick="startGame()">ابدأ المعركة</button>
+    <div class="mt-6 flex items-center justify-center gap-6 text-xs" style="color:var(--muted)">
+      <span><i class="fas fa-mouse-pointer ml-1"></i> انقر للاختيار</span>
+      <span><i class="fas fa-arrows-alt ml-1"></i> تحرك ثم هاجم</span>
+      <span><i class="fas fa-clock ml-1"></i> 45 ثانية للتخطيط</span>
+    </div>
+  </div>
+</div>
+
+<!-- ====== شاشة اللعبة ====== -->
+<div id="gameScreen">
+  <!-- الشريط العلوي -->
+  <div id="topBar">
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="res-item"><div class="res-icon" style="background:#d4a017"><i class="fas fa-coins"></i></div><span id="rGold">200</span></div>
+      <div class="res-item"><div class="res-icon" style="background:#7f8c8d"><i class="fas fa-hammer"></i></div><span id="rIron">100</span></div>
+      <div class="res-item"><div class="res-icon" style="background:#1a1a2e"><i class="fas fa-oil-can"></i></div><span id="rOil">30</span></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div id="weatherBadge" class="weather-badge" style="background:rgba(245,230,211,.1);color:#f5e6d3">
+        <i class="fas fa-sun"></i> <span>صافٍ</span>
+      </div>
+      <div class="text-sm font-bold" style="color:var(--accent)">الدور <span id="turnNum">1</span></div>
+      <div id="phaseLabel" class="text-xs px-3 py-1 rounded-full font-bold" style="background:rgba(232,114,12,.15);color:var(--accent)">التخطيط</div>
+      <div id="timerBox" class="text-lg font-bold tabular-nums" style="color:var(--accent2);min-width:30px;text-align:center">45</div>
+    </div>
+  </div>
+
+  <!-- المنطقة الرئيسية -->
+  <div id="mainArea">
+    <canvas id="battleCanvas"></canvas>
+    <div id="sidePanel">
+      <!-- تفاصيل الوحدة المختارة -->
+      <div class="pnl" id="detailPanel" style="display:none">
+        <div class="pnl-t">تفاصيل الوحدة</div>
+        <div id="detailContent"></div>
+      </div>
+      <!-- قوات اللاعب -->
+      <div class="pnl">
+        <div class="pnl-t"><i class="fas fa-shield-alt ml-1"></i> قواتك (<span id="pCount">9</span>)</div>
+        <div id="playerList" class="flex flex-col gap-1"></div>
+      </div>
+      <!-- قوات العدو -->
+      <div class="pnl">
+        <div class="pnl-t"><i class="fas fa-fire ml-1"></i> قوات العدو (<span id="eCount">8</span>)</div>
+        <div id="enemyList" class="flex flex-col gap-1"></div>
+      </div>
+      <!-- معلومات التشكيل -->
+      <div class="pnl">
+        <div class="pnl-t"><i class="fas fa-chess-board ml-1"></i> تأثير التشكيل</div>
+        <div id="formationInfo" class="text-xs" style="color:var(--muted)">اختر تشكيلاً لرؤية التأثيرات</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- اللوحة السفلية -->
+  <div id="bottomPanel">
+    <div class="flex items-center gap-2">
+      <button class="cmd" id="btnMove" onclick="setCmd('move')" disabled><i class="fas fa-walking"></i> تحرك</button>
+      <button class="cmd" id="btnAttack" onclick="setCmd('attack')" disabled><i class="fas fa-crosshairs"></i> هاجم</button>
+      <button class="cmd" id="btnSpecial" onclick="doSpecial()" disabled><i class="fas fa-hat-wizard"></i> مهارة خاصة</button>
+      <button class="cmd" id="btnCancel" onclick="cancelOrders()" disabled><i class="fas fa-undo"></i> إلغاء</button>
+    </div>
+    <div class="flex items-center gap-1 flex-wrap justify-center" id="formationBtns"></div>
+    <button class="cmd end" id="btnEnd" onclick="endTurn()"><i class="fas fa-forward"></i> إنهاء الدور</button>
+  </div>
+</div>
+
+<!-- تراكب المرحلة -->
+<div id="phaseOvl"><div class="ph-txt" id="phaseText"></div></div>
+
+<!-- شاشة النهاية -->
+<div id="endScreen">
+  <div id="endContent" class="text-center"></div>
+</div>
+
+<!-- إشعار -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   أسود النار — Lions of Fire
+   لعبة استراتيجية تختيمية بمنظور أيزومتري
+   ============================================================ */
+
+// === الثوابت ===
+const TW = 88, TH = 44; // أبعاد البلاطة الأيزومترية
+const COLS = 10, ROWS = 8;
+const PLAN_TIME = 45;
+
+// أنواع التضاريس
+const T_SAND = 0, T_ROCK = 1, T_MERCURY = 2, T_HILL = 3;
+
+// بيانات الخريطة — الصحراء المقدسة
+const MAP = [
+  [0,0,0,1,0,0,0,1,0,0],
+  [0,0,0,0,0,1,0,0,0,0],
+  [0,0,3,0,0,0,0,0,3,0],
+  [0,0,0,0,2,0,2,0,0,0],
+  [0,0,0,0,2,0,2,0,0,0],
+  [0,0,3,0,0,0,0,0,3,0],
+  [0,0,0,0,0,1,0,0,0,0],
+  [0,0,0,1,0,0,0,1,0,0]
+];
+
+// تعريفات الطقس
+const WEATHERS = [
+  {id:'clear', name:'صافٍ', icon:'fa-sun', color:'#f5e6d3', bg:'rgba(245,230,211,.1)'},
+  {id:'sandstorm', name:'عاصفة رملية', icon:'fa-wind', color:'#d4a76a', bg:'rgba(212,167,106,.12)'},
+  {id:'blood_moon', name:'قمر دامٍ', icon:'fa-moon', color:'#c0392b', bg:'rgba(192,57,43,.12)'},
+  {id:'fire_rain', name:'مطر ناري', icon:'fa-fire', color:'#e74c3c', bg:'rgba(231,76,60,.12)'}
+];
+
+// تعريفات التشكيلات
+const FORMS = {
+  offensive:{id:'offensive',name:'هجومية',dmg:.3,def:0,evd:0,spd:0,desc:'ضرر +30%'},
+  defensive:{id:'defensive',name:'دفاعية',dmg:0,def:.3,evd:0,spd:0,desc:'دفاع +30%'},
+  ambush:{id:'ambush',name:'كمين',dmg:0,def:0,evd:.3,spd:.1,desc:'تهرب +30%'},
+  fire_ring:{id:'fire_ring',name:'طوق ناري',dmg:.2,def:.1,evd:0,spd:0,desc:'ضرر +20%، دفاع +10%'},
+  phalanx:{id:'phalanx',name:'فيلانكس',dmg:.05,def:.25,evd:.05,spd:-.1,desc:'دفاع +25%، رماحون +15% دفاع'},
+  wedge:{id:'wedge',name:'إسفين',dmg:.15,def:0,evd:0,spd:.25,desc:'سرعة +25%، فرسان +15% ضرر'}
+};
+
+// تعريفات الوحدات
+const UDEFS = {
+  spearman:{name:'رماحون',hp:120,dmg:25,spd:3,rng:1,cost:{gold:50,iron:10},desc:'مضاد للفرسان (x2)'},
+  cavalry:{name:'فرسان ثقال',hp:150,dmg:35,spd:5,rng:1,cost:{gold:100,iron:25},desc:'سرعة عالية، هجوم خلفي'},
+  archer:{name:'رماة الظل',hp:70,dmg:30,spd:3,rng:4,cost:{gold:60,iron:5},desc:'سهام مسمومة تقلل الحركة'},
+  sorcerer:{name:'مشعوذون',hp:60,dmg:45,spd:2,rng:3,cost:{gold:80,iron:0},mana:50,mr:15,desc:'سحر قوي يستهلك المانا'},
+  miner:{name:'عمال مناجم',hp:50,dmg:5,spd:2,rng:1,cost:{gold:20,iron:0},desc:'يجمع 10 ذهب كل دور'}
+};
+
+// === حالة اللعبة ===
+let G = {
+  phase:'planning', turn:1, weather:0, nextWT:3,
+  form:'offensive', res:{gold:200,iron:100,oil:30},
+  sel:null, cmd:null, reach:[], atkTiles:[],
+  units:[], particles:[], floats:[],
+  timer:PLAN_TIME, animating:false, over:false,
+  ox:0, oy:0, canvasW:0, canvasH:0
+};
+
+let canvas, ctx, lastTime=0, timerAcc=0;
+
+// === فئة الوحدة ===
+let uid=0;
+function mkUnit(type,col,row,isP){
+  const d=UDEFS[type];
+  return {
+    id:uid++, type, name:d.name,
+    hp:d.hp, mhp:d.hp, dmg:d.dmg,
+    bspd:d.spd, spd:d.spd, rng:d.rng,
+    col, row, isP, alive:true,
+    mana:d.mana||0, mmana:d.mana||0, mr:d.mr||0,
+    ord:{mc:null,mr:null,at:null},
+    moved:false, attacked:false,
+    debuff:null // {type, turns}
+  };
+}
+
+// === تحويلات إحداثيات ===
+function g2s(c,r){
+  return {x:G.ox+(c-r)*(TW/2), y:G.oy+(c+r)*(TH/2)};
+}
+function s2g(sx,sy){
+  const dx=sx-G.ox, dy=sy-G.oy;
+  const c=Math.floor(dx/(TW/2)+dy/(TH/2))/2;
+  const r=Math.floor(dy/(TH/2)-dx/(TW/2))/2;
+  return {c:Math.max(0,Math.min(COLS-1,c)), r:Math.max(0,Math.min(ROWS-1,r))};
+}
+function unitAt(c,r){
+  return G.units.find(u=>u.alive&&u.col===c&&u.row===r);
+}
+function dist(a,b){return Math.abs(a.col-b.col)+Math.abs(a.row-b.row);}
+
+// === BFS للوصول ===
+function getReach(u){
+  const vis=new Set(); vis.add(u.col+','+u.row);
+  const q=[{c:u.col,r:u.row,d:0}]; const res=[];
+  while(q.length){
+    const {c,r,d}=q.shift();
+    if(d>0) res.push({c,r});
+    if(d>=u.spd) continue;
+    for(const [nc,nr] of [[c+1,r],[c-1,r],[c,r+1],[c,r-1]]){
+      if(nc<0||nc>=COLS||nr<0||nr>=ROWS) continue;
+      const k=nc+','+nr;
+      if(vis.has(k)) continue;
+      if(MAP[nr][nc]===T_ROCK) continue;
+      if(unitAt(nc,nr)) continue;
+      vis.add(k); q.push({c:nc,r:nr,d:d+1});
+    }
+  }
+  return res;
+}
+
+// === البلاطات القابلة للهجوم ===
+function getAtkTiles(u){
+  const res=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(Math.abs(c-u.col)+Math.abs(r-u.row)<=u.rng && !(c===u.col&&r===u.row)){
+      const t=unitAt(c,r);
+      if(t && t.isP!==u.isP) res.push({c,r,target:t});
+    }
+  }
+  return res;
+}
+
+// === تهيئة الوحدات ===
+function initUnits(){
+  uid=0;
+  const u=[];
+  // قوات اللاعب
+  u.push(mkUnit('spearman',0,1,true));
+  u.push(mkUnit('spearman',1,0,true));
+  u.push(mkUnit('spearman',1,2,true));
+  u.push(mkUnit('cavalry',0,3,true));
+  u.push(mkUnit('cavalry',0,5,true));
+  u.push(mkUnit('archer',2,1,true));
+  u.push(mkUnit('archer',2,5,true));
+  u.push(mkUnit('sorcerer',1,4,true));
+  u.push(mkUnit('miner',0,7,true));
+  // قوات العدو
+  u.push(mkUnit('spearman',9,0,false));
+  u.push(mkUnit('spearman',8,1,false));
+  u.push(mkUnit('spearman',9,2,false));
+  u.push(mkUnit('spearman',8,6,false));
+  u.push(mkUnit('cavalry',9,4,false));
+  u.push(mkUnit('cavalry',9,6,false));
+  u.push(mkUnit('archer',7,3,false));
+  u.push(mkUnit('sorcerer',8,4,false));
+  return u;
+}
+
+// === الرسم ===
+const TCOLORS = {
+  [T_SAND]:{t:'#c4a882',r:'#9a8060',l:'#7a6a4a'},
+  [T_ROCK]:{t:'#5a5a5a',r:'#404040',l:'#2a2a2a'},
+  [T_MERCURY]:{t:'#5a98a8',r:'#3a7888',l:'#2a6878'},
+  [T_HILL]:{t:'#b89a6a',r:'#8a7a4a',l:'#6a5a3a'}
+};
+const THEIGHTS = {[T_SAND]:6,[T_ROCK]:22,[T_MERCURY]:3,[T_HILL]:14};
+
+function drawTile(c,r){
+  const {x,y}=g2s(c,r);
+  const t=MAP[r][c];
+  const cl=TCOLORS[t], h=THEIGHTS[t];
+  const hw=TW/2, hh=TH/2;
+
+  // الوجه الأيسر
+  ctx.beginPath();
+  ctx.moveTo(x-hw,y); ctx.lineTo(x,y+hh);
+  ctx.lineTo(x,y+hh+h); ctx.lineTo(x-hw,y+h);
+  ctx.closePath(); ctx.fillStyle=cl.l; ctx.fill();
+
+  // الوجه الأيمن
+  ctx.beginPath();
+  ctx.moveTo(x+hw,y); ctx.lineTo(x,y+hh);
+  ctx.lineTo(x,y+hh+h); ctx.lineTo(x+hw,y+h);
+  ctx.closePath(); ctx.fillStyle=cl.r; ctx.fill();
+
+  // الوجه العلوي
+  ctx.beginPath();
+  ctx.moveTo(x,y-hh); ctx.lineTo(x+hw,y);
+  ctx.lineTo(x,y+hh); ctx.lineTo(x-hw,y);
+  ctx.closePath(); ctx.fillStyle=cl.t; ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.12)'; ctx.lineWidth=.5; ctx.stroke();
+
+  // تأثير لمعان الزئبق
+  if(t===T_MERCURY){
+    ctx.beginPath();
+    ctx.moveTo(x,y-hh); ctx.lineTo(x+hw,y);
+    ctx.lineTo(x,y+hh); ctx.lineTo(x-hw,y);
+    ctx.closePath();
+    const shimmer=Math.sin(Date.now()/600+c*2+r*3)*.08+.08;
+    ctx.fillStyle=`rgba(120,220,240,${shimmer})`; ctx.fill();
+  }
+
+  // تمييز بلاطة التل
+  if(t===T_HILL){
+    ctx.beginPath();
+    ctx.moveTo(x,y-hh); ctx.lineTo(x+hw,y);
+    ctx.lineTo(x,y+hh); ctx.lineTo(x-hw,y);
+    ctx.closePath();
+    ctx.fillStyle='rgba(255,220,100,.06)'; ctx.fill();
+  }
+}
+
+function drawHighlights(){
+  const hw=TW/2, hh=TH/2;
+  // بلاطات الحركة
+  for(const {c,r} of G.reach){
+    const {x,y}=g2s(c,r);
+    ctx.beginPath();
+    ctx.moveTo(x,y-hh); ctx.lineTo(x+hw,y);
+    ctx.lineTo(x,y+hh); ctx.lineTo(x-hw,y);
+    ctx.closePath();
+    ctx.fillStyle='rgba(46,204,113,.18)'; ctx.fill();
+    ctx.strokeStyle='rgba(46,204,113,.4)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  // بلاطات الهجوم
+  for(const {c,r} of G.atkTiles){
+    const {x,y}=g2s(c,r);
+    ctx.beginPath();
+    ctx.moveTo(x,y-hh); ctx.lineTo(x+hw,y);
+    ctx.lineTo(x,y+hh); ctx.lineTo(x-hw,y);
+    ctx.closePath();
+    ctx.fillStyle='rgba(231,76,60,.2)'; ctx.fill();
+    ctx.strokeStyle='rgba(231,76,60,.5)'; ctx.lineWidth=1; ctx.stroke();
+  }
+}
+
+function drawUnit(u){
+  if(!u.alive) return;
+  const {x,y}=g2s(u.col,u.row);
+  const by=y-2;
+  const isSel = G.sel && G.sel.id===u.id;
+  const pc = u.isP ? '#1a3a4a' : '#6a1a0a';
+  const ac = u.isP ? '#3a9abf' : '#e74c3c';
+
+  // ظل
+  ctx.beginPath();
+  ctx.ellipse(x,by+10,13,5,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fill();
+
+  ctx.fillStyle=pc; ctx.strokeStyle=ac; ctx.lineWidth=1.5;
+
+  switch(u.type){
+    case 'spearman':
+      ctx.beginPath();
+      ctx.moveTo(x,by-14); ctx.lineTo(x+10,by);
+      ctx.lineTo(x,by+8); ctx.lineTo(x-10,by);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x,by-14); ctx.lineTo(x,by-24);
+      ctx.strokeStyle=ac; ctx.lineWidth=2; ctx.stroke();
+      break;
+    case 'cavalry':
+      ctx.beginPath(); ctx.arc(x,by-2,12,0,Math.PI*2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+9,by-10); ctx.lineTo(x+15,by-19);
+      ctx.strokeStyle=ac; ctx.lineWidth=2.5; ctx.stroke();
+      break;
+    case 'archer':
+      ctx.beginPath();
+      ctx.moveTo(x,by-16); ctx.lineTo(x+10,by+6); ctx.lineTo(x-10,by+6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x+7,by-4,7,-Math.PI/2,Math.PI/2);
+      ctx.strokeStyle=ac; ctx.lineWidth=1.5; ctx.stroke();
+      break;
+    case 'sorcerer':
+      const gr=ctx.createRadialGradient(x,by-4,0,x,by-4,20);
+      gr.addColorStop(0,u.isP?'rgba(58,154,191,.25)':'rgba(231,76,60,.25)');
+      gr.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=gr; ctx.fillRect(x-20,by-24,40,40);
+      ctx.beginPath(); ctx.arc(x,by-4,9,0,Math.PI*2);
+      ctx.fillStyle=pc; ctx.fill(); ctx.strokeStyle=ac; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,by-4,3,0,Math.PI*2);
+      ctx.fillStyle=ac; ctx.fill();
+      break;
+    case 'miner':
+      ctx.fillRect(x-8,by-12,16,16); ctx.strokeRect(x-8,by-12,16,16);
+      ctx.beginPath(); ctx.moveTo(x-3,by-12); ctx.lineTo(x+3,by-20);
+      ctx.moveTo(x+3,by-20); ctx.lineTo(x+7,by-17);
+      ctx.strokeStyle=ac; ctx.lineWidth=1.5; ctx.stroke();
+      break;
+  }
+
+  // مؤشر الاختيار
+  if(isSel){
+    ctx.beginPath(); ctx.ellipse(x,by+12,15,5,0,0,Math.PI*2);
+    ctx.strokeStyle='#e8720c'; ctx.lineWidth=2;
+    ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // شريط الصحة
+  const bw=24, bh=3, bx=x-bw/2, bby=by-28;
+  const ratio=u.hp/u.mhp;
+  ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(bx-1,bby-1,bw+2,bh+2);
+  ctx.fillStyle=ratio>.6?'#27ae60':ratio>.3?'#f39c12':'#e74c3c';
+  ctx.fillRect(bx,bby,Math.max(0,bw*ratio),bh);
+
+  // شريط المانا للمشعوذين
+  if(u.mmana>0){
+    const my=bby-5;
+    ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(bx-1,my-1,bw+2,2+1);
+    ctx.fillStyle='#8e44ad'; ctx.fillRect(bx,my,Math.max(0,bw*(u.mana/u.mmana)),2);
+  }
+
+  // خطوط الأوامر
+  if(u.ord.mc!==null){
+    const tgt=g2s(u.ord.mc,u.ord.mr);
+    ctx.beginPath(); ctx.moveTo(x,by); ctx.lineTo(tgt.x,tgt.y);
+    ctx.strokeStyle='rgba(46,204,113,.4)'; ctx.lineWidth=1;
+    ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if(u.ord.at && u.ord.at.alive){
+    const tgt=g2s(u.ord.at.col,u.ord.at.row);
+    ctx.beginPath(); ctx.moveTo(x,by); ctx.lineTo(tgt.x,tgt.y);
+    ctx.strokeStyle='rgba(231,76,60,.4)'; ctx.lineWidth=1;
+    ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+// === جزيئات الطقس ===
+function spawnParticles(){
+  const w=WEATHERS[G.weather].id;
+  if(w==='sandstorm'){
+    for(let i=0;i<4;i++) G.particles.push({
+      x:-10, y:Math.random()*G.canvasH,
+      vx:3+Math.random()*5, vy:Math.random()*.6-.3,
+      life:1, sz:1+Math.random()*2.5,
+      col:`rgba(196,168,130,${.2+Math.random()*.35})`
+    });
+  } else if(w==='fire_rain'){
+    if(Math.random()<.35) G.particles.push({
+      x:Math.random()*G.canvasW, y:-10,
+      vx:Math.random()*.4-.2, vy:2.5+Math.random()*3.5,
+      life:1, sz:2+Math.random()*3,
+      col:`rgba(231,76,60,${.4+Math.random()*.5})`
+    });
+  } else if(w==='blood_moon'){
+    if(Math.random()<.06) G.particles.push({
+      x:Math.random()*G.canvasW, y:Math.random()*G.canvasH,
+      vx:Math.random()*.2-.1, vy:-.15-Math.random()*.2,
+      life:1, sz:2+Math.random()*5,
+      col:`rgba(192,57,43,${.15+Math.random()*.2})`
+    });
+  }
+}
+
+function updateParticles(){
+  for(let i=G.particles.length-1;i>=0;i--){
+    const p=G.particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.life-=.012;
+    if(p.life<=0||p.x>G.canvasW+30||p.y>G.canvasH+30||p.y<-30)
+      G.particles.splice(i,1);
+  }
+}
+
+function drawParticles(){
+  for(const p of G.particles){
+    ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle=p.col;
+    ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(.5,p.sz),0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+// === نصوص عائمة ===
+function addFloat(x,y,text,color){
+  G.floats.push({x,y,text,color,life:1,vy:-1.5});
+}
+function updateFloats(){
+  for(let i=G.floats.length-1;i>=0;i--){
+    const f=G.floats[i]; f.y+=f.vy; f.life-=.02;
+    if(f.life<=0) G.floats.splice(i,1);
+  }
+}
+function drawFloats(){
+  for(const f of G.floats){
+    ctx.globalAlpha=Math.max(0,f.life);
+    ctx.fillStyle=f.color;
+    ctx.font='bold 14px Cairo'; ctx.textAlign='center';
+    ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+}
+
+// === تأثير الطقس على الخلفية ===
+function drawWeatherOverlay(){
+  const w=WEATHERS[G.weather].id;
+  if(w==='blood_moon'){
+    ctx.fillStyle='rgba(120,20,20,.08)'; ctx.fillRect(0,0,G.canvasW,G.canvasH);
+    // قمر
+    ctx.beginPath(); ctx.arc(G.canvasW-80,60,25,0,Math.PI*2);
+    const mg=ctx.createRadialGradient(G.canvasW-80,60,0,G.canvasW-80,60,25);
+    mg.addColorStop(0,'rgba(200,50,50,.6)'); mg.addColorStop(1,'rgba(200,50,50,0)');
+    ctx.fillStyle=mg; ctx.fill();
+    ctx.beginPath(); ctx.arc(G.canvasW-80,60,12,0,Math.PI*2);
+    ctx.fillStyle='rgba(180,40,40,.8)'; ctx.fill();
+  } else if(w==='sandstorm'){
+    ctx.fillStyle='rgba(180,150,100,.05)'; ctx.fillRect(0,0,G.canvasW,G.canvasH);
+  } else if(w==='fire_rain'){
+    ctx.fillStyle='rgba(200,60,30,.04)'; ctx.fillRect(0,0,G.canvasW,G.canvasH);
+  }
+}
+
+// === حلقة الرسم الرئيسية ===
+function render(){
+  ctx.clearRect(0,0,G.canvasW,G.canvasH);
+
+  // خلفية
+  const bgGr=ctx.createLinearGradient(0,0,0,G.canvasH);
+  bgGr.addColorStop(0,'#0d0b08'); bgGr.addColorStop(1,'#1a1208');
+  ctx.fillStyle=bgGr; ctx.fillRect(0,0,G.canvasW,G.canvasH);
+
+  // رسم البلاطات والوحدات من الخلف للأمام
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    drawTile(c,r);
+    const u=unitAt(c,r);
+    if(u) drawUnit(u);
+  }
+
+  // التمييزات
+  if(G.phase==='planning' && !G.animating) drawHighlights();
+
+  // تأثير الطقس
+  drawWeatherOverlay();
+  spawnParticles();
+  updateParticles();
+  drawParticles();
+
+  // نصوص عائمة
+  updateFloats();
+  drawFloats();
+}
+
+// === تحديث الموقت ===
+function updateTimer(dt){
+  if(G.phase!=='planning'||G.animating||G.over) return;
+  timerAcc+=dt;
+  if(timerAcc>=1){ timerAcc-=1; G.timer--; document.getElementById('timerBox').textContent=G.timer; }
+  if(G.timer<=0) endTurn();
+}
+
+// === حلقة اللعب ===
+function gameLoop(ts){
+  if(!lastTime) lastTime=ts;
+  const dt=(ts-lastTime)/1000; lastTime=ts;
+  updateTimer(dt);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// === تغيير حجم الكانفاس ===
+function resizeCanvas(){
+  const area=document.getElementById('mainArea');
+  const panel=document.getElementById('sidePanel');
+  const pw=panel.offsetWidth||0;
+  canvas.width=area.offsetWidth-pw;
+  canvas.height=area.offsetHeight;
+  G.canvasW=canvas.width; G.canvasH=canvas.height;
+  // حساب نقطة الأصل لتمركز الخريطة
+  const mapW=(COLS+ROWS)*(TW/2);
+  const mapH=(COLS+ROWS)*(TH/2)+22;
+  G.ox=(G.canvasW-mapW)/2+TW/2;
+  G.oy=(G.canvasH-mapH)/2+TH/2+10;
+}
+
+// === إدخال الماوس ===
+function onCanvasClick(e){
+  if(G.phase!=='planning'||G.animating||G.over) return;
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const {c,r}=s2g(mx,my);
+  if(c<0||c>=COLS||r<0||r>=ROWS) return;
+
+  // التحقق من النقر على وحدة
+  const clicked=unitAt(c,r);
+
+  if(!G.cmd){
+    // وضع اختيار
+    if(clicked && clicked.isP){
+      selectUnit(clicked);
+    } else {
+      deselectUnit();
+    }
+    return;
+  }
+
+  if(G.cmd==='move'){
+    // النقر على بلاطة حركة
+    if(G.reach.some(t=>t.c===c&&t.r===r)){
+      G.sel.ord.mc=c; G.sel.ord.mr=r; G.sel.moved=true;
+      toast('تم تحديد موقع التحرك','ok');
+      updateSidePanel();
+      setCmd(null);
+    } else if(clicked && clicked.isP){
+      selectUnit(clicked);
+    }
+    return;
+  }
+
+  if(G.cmd==='attack'){
+    // النقر على هدف هجوم
+    const at=G.atkTiles.find(t=>t.c===c&&t.r===r);
+    if(at){
+      G.sel.ord.at=at.target; G.sel.attacked=true;
+      toast('تم تحديد الهدف','ok');
+      updateSidePanel();
+      setCmd(null);
+    } else if(clicked && clicked.isP){
+      selectUnit(clicked);
+    }
+    return;
+  }
+}
+
+function selectUnit(u){
+  G.sel=u; G.reach=[]; G.atkTiles=[];
+  if(!u.moved) G.reach=getReach(u);
+  if(!u.attacked) G.atkTiles=getAtkTiles(u);
+  document.getElementById('btnMove').disabled=u.moved;
+  document.getElementById('btnAttack').disabled=u.attacked||G.atkTiles.length===0;
+  document.getElementById('btnSpecial').disabled=u.type!=='sorcerer'||u.mana<20;
+  document.getElementById('btnCancel').disabled=false;
+  updateDetail(u);
+  updateSidePanel();
+}
+
+function deselectUnit(){
+  G.sel=null; G.reach=[]; G.atkTiles=[]; G.cmd=null;
+  document.getElementById('btnMove').disabled=true;
+  document.getElementById('btnAttack').disabled=true;
+  document.getElementById('btnSpecial').disabled=true;
+  document.getElementById('btnCancel').disabled=true;
+  document.getElementById('detailPanel').style.display='none';
+  updateSidePanel();
+}
+
+function setCmd(c){
+  G.cmd=c;
+  document.getElementById('btnMove').classList.toggle('act',c==='move');
+  document.getElementById('btnAttack').classList.toggle('act',c==='attack');
+  if(c) G.reach=[]; // إخفاء تمييز الحركة عند الهجوم والعكس
+  if(c==='move' && G.sel && !G.sel.moved) G.reach=getReach(G.sel);
+  if(c==='attack' && G.sel && !G.sel.attacked) G.atkTiles=getAtkTiles(G.sel);
+}
+
+function cancelOrders(){
+  if(!G.sel) return;
+  G.sel.ord={mc:null,mr:null,at:null};
+  G.sel.moved=false; G.sel.attacked=false;
+  selectUnit(G.sel);
+  toast('تم إلغاء الأوامر');
+}
+
+// === المهارة الخاصة (المشعوذ) ===
+function doSpecial(){
+  if(!G.sel||G.sel.type!=='sorcerer'||G.sel.mana<20) return;
+  // هجوم ناري على أقرب عدو في المدى
+  const enemies=G.units.filter(u=>!u.isP&&u.alive&&dist(G.sel,u)<=G.sel.rng);
+  if(enemies.length===0){ toast('لا أعداء في المدى','err'); return; }
+  const target=enemies.reduce((a,b)=>a.hp<b.hp?a:b);
+  G.sel.ord.at=target; G.sel.attacked=true; G.sel.mana-=20;
+  addFloat(...Object.values(g2s(target.col,target.row)),'-60 (سحر)','#e74c3c');
+  toast('كرة نارية!','ok');
+  updateDetail(G.sel);
+  setCmd(null);
+}
+
+// === إنهاء الدور ===
+async function endTurn(){
+  if(G.animating||G.over) return;
+  G.animating=true;
+  deselectUnit();
+  G.cmd=null;
+
+  // المرحلة: التنفيذ
+  await showPhase('التنفيذ');
+
+  // ذكاء اصطناعي للعدو
+  enemyAI();
+
+  // تنفيذ التحركات
+  const allUnits=G.units.filter(u=>u.alive);
+  for(const u of allUnits){
+    if(u.ord.mc!==null){
+      u.col=u.ord.mc; u.row=u.ord.mr;
+      // ضرر الزئبق
+      if(MAP[u.row][u.col]===T_MERCURY){
+        const dmg=10;
+        u.hp-=dmg;
+        const {x,y}=g2s(u.col,u.row);
+        addFloat(x,y-20,`-${dmg} زئبق`,'#5a98a8');
+        if(u.hp<=0){ u.alive=false; addFloat(x,y-30,'قُتل','#c0392b'); }
+      }
+      await sleep(150);
+    }
+  }
+
+  // إعادة حساب الهجوم بعد التحرك (للعدو)
+  for(const u of allUnits){
+    if(!u.alive) continue;
+    if(!u.isP && !u.ord.at && u.attacked){
+      // العدو يبحث عن هدف بعد التحرك
+      const targets=G.units.filter(t=>t.isP&&t.alive&&dist(u,t)<=u.rng);
+      if(targets.length>0){
+        const weakest=targets.reduce((a,b)=>a.hp<b.hp?a:b);
+        u.ord.at=weakest;
+      }
+    }
+  }
+
+  // تنفيذ الهجمات
+  for(const u of allUnits){
+    if(!u.alive||!u.ord.at||!u.ord.at.alive) continue;
+    resolveAttack(u,u.ord.at);
+    await sleep(200);
+  }
+
+  // تأثيرات الطقس
+  applyWeather();
+
+  // المرحلة: النتائج
+  await showPhase('النتائج');
+  await sleep(800);
+
+  // جمع الموارد من عمال المناجم
+  const miners=G.units.filter(u=>u.isP&&u.alive&&u.type==='miner');
+  if(miners.length>0){
+    const g=miners.length*10;
+    G.res.gold+=g;
+    toast(`+${g} ذهب من عمال المناجم`,'ok');
+  }
+
+  // تجديد المانا
+  for(const u of G.units){
+    if(u.alive&&u.mmana>0) u.mana=Math.min(u.mmana,u.mana+u.mr);
+  }
+
+  // إنقاص تأثيرات الضعف
+  for(const u of G.units){
+    if(u.debuff){
+      u.debuff.turns--;
+      if(u.debuff.turns<=0) u.debuff=null;
+    }
+  }
+
+  // تحديث الموارد
+  updateResUI();
+
+  // التحقق من النصر/الهزيمة
+  const pAlive=G.units.filter(u=>u.isP&&u.alive).length;
+  const eAlive=G.units.filter(u=>!u.isP&&u.alive).length;
+
+  if(eAlive===0){ endGame(true); return; }
+  if(pAlive===0){ endGame(false); return; }
+
+  // الدور التالي
+  G.turn++;
+  G.timer=PLAN_TIME;
+  document.getElementById('turnNum').textContent=G.turn;
+  document.getElementById('timerBox').textContent=G.timer;
+
+  // تغيير الطقس كل 3 أدوار
+  if(G.turn>=G.nextWT){
+    changeWeather();
+    G.nextWT=G.turn+3;
+  }
+
+  // إعادة تعيين الأوامر
+  for(const u of G.units){
+    u.ord={mc:null,mr:null,at:null};
+    u.moved=false; u.attacked=false;
+    // تطبيق سرعة التشكيل
+    const f=FORMS[G.form];
+    u.spd=Math.max(1,Math.round(u.bspd*(1+f.spd)));
+  }
+
+  G.phase='planning';
+  G.animating=false;
+  updatePhaseLabel();
+  updateSidePanel();
+}
+
+// === حلقة الهجوم ===
+function resolveAttack(atk,def){
+  const f=FORMS[G.form];
+  let dmg=atk.dmg;
+
+  // مكافآت التشكيل (للاعب فقط)
+  if(atk.isP){
+    dmg*=(1+f.dmg);
+    // مكافأة إضافية للرماحون في الفيلانكس
+    if(G.form==='phalanx'&&atk.type==='spearman') dmg*=1.15;
+    // مكافأة إضافية للفرسان في الإسفين
+    if(G.form==='wedge'&&atk.type==='cavalry') dmg*=1.15;
+  }
+
+  // مكافأة الرماح ضد الفرسان
+  if(atk.type==='spearman'&&def.type==='cavalry') dmg*=2;
+
+  // تعديل الطقس
+  const w=WEATHERS[G.weather].id;
+  if(w==='sandstorm'&&atk.type==='archer') dmg*=.8; // تقليل دقة الرماة
+  if(w==='blood_moon'&&atk.type==='sorcerer') dmg*=1.3; // تعزيز السحر
+
+  // حساب التهرب
+  let evade=0;
+  if(def.isP) evade+=f.evd;
+  if(w==='sandstorm') evade+=.1;
+  if(def.debuff&&def.debuff.type==='slow') evade-=.1;
+
+  if(Math.random()<evade){
+    const {x,y}=g2s(def.col,def.row);
+    addFloat(x,y-20,'تهرب!','#f39c12');
+    return;
+  }
+
+  // حساب الدفاع
+  let defVal=0;
+  if(def.isP) defVal+=f.def;
+  if(MAP[def.row][def.col]===T_HILL) defVal+=.15;
+  // الرماح في الفيلانكس يحصلون على دفاع إضافي
+  if(def.isP&&G.form==='phalanx'&&def.type==='spearman') defVal+=.15;
+
+  const finalDmg=Math.max(1,Math.round(dmg*(1-defVal)));
+
+  def.hp-=finalDmg;
+  const {x,y}=g2s(def.col,def.row);
+  addFloat(x,y-20,`-${finalDmg}`,'#e74c3c');
+
+  // تأثير السم للرماة
+  if(atk.type==='archer'&&def.alive){
+    def.debuff={type:'slow',turns:2};
+    addFloat(x,y-35,'مسموم!','#8e44ad');
+  }
+
+  if(def.hp<=0){
+    def.alive=false;
+    addFloat(x,y-30,'قُتل','#c0392b');
+    // مكافأة ذهب
+    if(atk.isP){
+      const reward=Math.round(UDEFS[def.type].cost.gold*.5);
+      G.res.gold+=reward;
+      addFloat(x,y-45,`+${reward} ذهب`,'#f1c40f');
+    }
+  }
+}
+
+// === تأثيرات الطقس ===
+function applyWeather(){
+  const w=WEATHERS[G.weather].id;
+  if(w==='fire_rain'){
+    // ضرر عشوائي للجميع
+    for(const u of G.units){
+      if(!u.alive) continue;
+      if(Math.random()<.25){
+        const dmg=Math.round(5+Math.random()*10);
+        u.hp-=dmg;
+        const {x,y}=g2s(u.col,u.row);
+        addFloat(x,y-20,`-${dmg} مطر!`,'#e74c3c');
+        if(u.hp<=0){ u.alive=false; addFloat(x,y-30,'قُتل','#c0392b'); }
+      }
+    }
+  }
+}
+
+// === تغيير الطقس ===
+function changeWeather(){
+  // المطر الناري يظهر فقط بعد الدور 6
+  let choices=[0,1,2]; // صافٍ، عاصفة، قمر
+  if(G.turn>=6) choices.push(3);
+  let nw;
+  do { nw=choices[Math.floor(Math.random()*choices.length)]; } while(nw===G.weather);
+  G.weather=nw;
+  const w=WEATHERS[nw];
+  const badge=document.getElementById('weatherBadge');
+  badge.style.background=w.bg; badge.style.color=w.color;
+  badge.innerHTML=`<i class="fas ${w.icon}"></i> <span>${w.name}</span>`;
+  toast(`الطقس تغير: ${w.name}`);
+}
+
+// === ذكاء اصطناعي للعدو ===
+function enemyAI(){
+  const enemies=G.units.filter(u=>!u.isP&&u.alive);
+  const players=G.units.filter(u=>u.isP&&u.alive);
+  if(players.length===0) return;
+
+  for(const e of enemies){
+    // التراجع إذا الصحة أقل من 30%
+    if(e.hp<e.mhp*.3){
+      const reachable=getReach(e);
+      if(reachable.length>0){
+        // الانتقال لأبعد بلاطة عن اللاعبين
+        let best=null, bestD=0;
+        for(const t of reachable){
+          const minD=Math.min(...players.map(p=>Math.abs(p.col-t.c)+Math.abs(p.row-t.r)));
+          if(minD>bestD){ bestD=minD; best=t; }
+        }
+        if(best){ e.ord.mc=best.c; e.ord.mr=best.r; e.moved=true; }
+      }
+      continue;
+    }
+
+    // البحث عن أقرب هدف
+    let nearest=null, minD=Infinity;
+    for(const p of players){
+      const d=dist(e,p);
+      if(d<minD){ minD=d; nearest=p; }
+    }
+    if(!nearest) continue;
+
+    // إذا في مدى الهجوم، هاجم الأضعف
+    const inRange=players.filter(p=>dist(e,p)<=e.rng);
+    if(inRange.length>0){
+      const weakest=inRange.reduce((a,b)=>a.hp<b.hp?a:b);
+      e.ord.at=weakest; e.attacked=true;
+      // لا تتحرك إذا كنت في المدى
+      continue;
+    }
+
+    // تحرك نحو الهدف
+    const reachable=getReach(e);
+    if(reachable.length>0){
+      let best=null, bestD=Infinity;
+      for(const t of reachable){
+        const d=Math.abs(t.c-nearest.col)+Math.abs(t.r-nearest.row);
+        if(d<bestD){ bestD=d; best=t; }
+      }
+      if(best){ e.ord.mc=best.c; e.ord.mr=best.r; e.moved=true; }
+    }
+  }
+}
+
+// === واجهة المستخدم ===
+function updateResUI(){
+  document.getElementById('rGold').textContent=G.res.gold;
+  document.getElementById('rIron').textContent=G.res.iron;
+  document.getElementById('rOil').textContent=G.res.oil;
+}
+
+function updatePhaseLabel(){
+  const l=document.getElementById('phaseLabel');
+  if(G.phase==='planning'){l.textContent='التخطيط';l.style.background='rgba(232,114,12,.15)';l.style.color='var(--accent)';}
+  else if(G.phase==='execution'){l.textContent='التنفيذ';l.style.background='rgba(231,76,60,.15)';l.style.color='var(--danger)';}
+  else{l.textContent='النتائج';l.style.background='rgba(39,174,96,.15)';l.style.color='var(--success)';}
+}
+
+function updateDetail(u){
+  const p=document.getElementById('detailPanel');
+  p.style.display='block';
+  const f=FORMS[G.form];
+  let html=`<div class="flex items-center gap-2 mb-2">
+    <div class="u-ico" style="background:${u.isP?'#1a3a4a':'#6a1a0a'}">${u.name.charAt(0)}</div>
+    <div><div class="font-bold text-sm">${u.name}</div><div class="text-xs" style="color:var(--muted)">${u.isP?'قواتك':'العدو'}</div></div>
+  </div>`;
+  html+=`<div class="d-stat"><span>الصحة</span><span>${u.hp}/${u.mhp}</span></div>`;
+  html+=`<div class="d-stat"><span>الضرر</span><span>${Math.round(u.dmg*(1+(u.isP?f.dmg:0)))}</span></div>`;
+  html+=`<div class="d-stat"><span>السرعة</span><span>${u.spd}</span></div>`;
+  html+=`<div class="d-stat"><span>المدى</span><span>${u.rng}</span></div>`;
+  if(u.mmana>0) html+=`<div class="d-stat"><span>المانا</span><span>${u.mana}/${u.mmana}</span></div>`;
+  html+=`<div class="text-xs mt-2" style="color:var(--muted)">${UDEFS[u.type].desc}</div>`;
+  if(u.debuff) html+=`<div class="text-xs mt-1" style="color:#e74c3c">مسموم (${u.debuff.turns} أدوار)</div>`;
+  document.getElementById('detailContent').innerHTML=html;
+}
+
+function updateSidePanel(){
+  // قوات اللاعب
+  const pList=document.getElementById('playerList');
+  const pUnits=G.units.filter(u=>u.isP);
+  document.getElementById('pCount').textContent=pUnits.filter(u=>u.alive).length;
+  pList.innerHTML=pUnits.map(u=>unitCard(u)).join('');
+
+  // قوات العدو
+  const eList=document.getElementById('enemyList');
+  const eUnits=G.units.filter(u=>!u.isP);
+  document.getElementById('eCount').textContent=eUnits.filter(u=>u.alive).length;
+  eList.innerHTML=eUnits.map(u=>unitCard(u)).join('');
+
+  // معلومة التشكيل
+  const f=FORMS[G.form];
+  document.getElementById('formationInfo').innerHTML=`<div class="font-bold text-xs mb-1" style="color:var(--accent)">${f.name}</div><div>${f.desc}</div>`;
+}
+
+function unitCard(u){
+  const sel=G.sel&&G.sel.id===u.id?'sel':'';
+  const op=u.alive?'':'opacity:.35;';
+  const ratio=u.hp/u.mhp;
+  const hc=ratio>.6?'#27ae60':ratio>.3?'#f39c12':'#e74c3c';
+  const bg=u.isP?'#1a3a4a':'#6a1a0a';
+  return `<div class="u-card ${sel}" style="${op}" onclick="onCardClick(${u.id})">
+    <div class="u-ico" style="background:${bg}">${u.name.charAt(0)}</div>
+    <div class="flex-1">
+      <div class="text-xs font-bold">${u.name}${u.alive?'':' (ميت)'}</div>
+      <div class="hp-bg mt-1"><div class="hp-f" style="width:${ratio*100}%;background:${hc}"></div></div>
+    </div>
+    <div class="text-xs" style="color:var(--muted)">${u.hp}</div>
+  </div>`;
+}
+
+function onCardClick(id){
+  if(G.phase!=='planning'||G.animating) return;
+  const u=G.units.find(x=>x.id===id);
+  if(!u||!u.alive) return;
+  if(u.isP) selectUnit(u);
+}
+
+// === أزرار التشكيلات ===
+function buildFormationBtns(){
+  const box=document.getElementById('formationBtns');
+  box.innerHTML=Object.values(FORMS).map(f=>
+    `<button class="fm-btn${f.id===G.form?' act':''}" data-f="${f.id}" onclick="setFormation('${f.id}')">${f.name}</button>`
+  ).join('');
+}
+
+function setFormation(id){
+  G.form=id;
+  // تحديث سرعة الوحدات
+  const f=FORMS[id];
+  for(const u of G.units){
+    u.spd=Math.max(1,Math.round(u.bspd*(1+f.spd)));
+  }
+  document.querySelectorAll('.fm-btn').forEach(b=>{
+    b.classList.toggle('act',b.dataset.f===id);
+  });
+  updateSidePanel();
+  if(G.sel) updateDetail(G.sel);
+  toast(`التشكيل: ${FORMS[id].name}`);
+}
+
+// === أدوات مساعدة ===
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function showPhase(text){
+  const ovl=document.getElementById('phaseOvl');
+  document.getElementById('phaseText').textContent=text;
+  ovl.classList.add('on');
+  await sleep(800);
+  ovl.classList.remove('on');
+  await sleep(300);
+}
+
+function toast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(type?' '+type:'')+' show';
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// === نهاية اللعبة ===
+function endGame(won){
+  G.over=true;
+  const el=document.getElementById('endScreen');
+  const c=document.getElementById('endContent');
+  if(won){
+    c.innerHTML=`
+      <div class="font-amiri text-5xl font-bold mb-4" style="color:var(--accent);text-shadow:0 0 40px rgba(232,114,12,.5)">نصر مؤزر</div>
+      <p class="text-lg mb-2" style="color:var(--text)">حررت "قلب الرمال" من براثن الإمبراطور لهيب</p>
+      <p class="text-sm mb-6" style="color:var(--muted)">استعاد مالك بن نار عرش مملكة الرمال السوداء</p>
+      <div class="flex gap-4 justify-center mb-6">
+        <div class="pnl text-center px-6"><div class="text-xs" style="color:var(--muted)">الأدوار</div><div class="text-xl font-bold" style="color:var(--accent)">${G.turn}</div></div>
+        <div class="pnl text-center px-6"><div class="text-xs" style="color:var(--muted)">الناجون</div><div class="text-xl font-bold" style="color:var(--success)">${G.units.filter(u=>u.isP&&u.alive).length}</div></div>
+        <div class="pnl text-center px-6"><div class="text-xs" style="color:var(--muted)">الذهب المتبقي</div><div class="text-xl font-bold" style="color:#f1c40f">${G.res.gold}</div></div>
+      </div>
+      <button class="start-btn" onclick="location.reload()">معركة جديدة</button>
+    `;
+  } else {
+    c.innerHTML=`
+      <div class="font-amiri text-5xl font-bold mb-4" style="color:var(--danger);text-shadow:0 0 40px rgba(192,57,43,.5)">هزيمة قاسية</div>
+      <p class="text-lg mb-2" style="color:var(--text)">سقطت قوات مالك بن نار في الصحراء المقدسة</p>
+      <p class="text-sm mb-6" style="color:var(--muted)">يحتاج القائد إلى إعادة تنظيم صفوفه</p>
+      <div class="flex gap-4 justify-center mb-6">
+        <div class="pnl text-center px-6"><div class="text-xs" style="color:var(--muted)">الأدوار</div><div class="text-xl font-bold" style="color:var(--danger)">${G.turn}</div></div>
+        <div class="pnl text-center px-6"><div class="text-xs" style="color:var(--muted)">أعداء متبقين</div><div class="text-xl font-bold" style="color:var(--danger)">${G.units.filter(u=>!u.isP&&u.alive).length}</div></div>
+      </div>
+      <button class="start-btn" onclick="location.reload()">إعادة المحاولة</button>
+    `;
+  }
+  el.classList.add('on');
+}
+
+// === بدء اللعبة ===
+function startGame(){
+  document.getElementById('titleScreen').classList.add('out');
+  setTimeout(()=>{
+    document.getElementById('titleScreen').style.display='none';
+    document.getElementById('gameScreen').classList.add('on');
+    initGame();
+  },800);
+}
+
+function initGame(){
+  canvas=document.getElementById('battleCanvas');
+  ctx=canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize',resizeCanvas);
+  canvas.addEventListener('click',onCanvasClick);
+
+  G.units=initUnits();
+  G.turn=1; G.timer=PLAN_TIME; G.phase='planning';
+  G.weather=0; G.nextWT=3; G.form='offensive';
+  G.res={gold:200,iron:100,oil:30};
+  G.over=false; G.animating=false;
+
+  buildFormationBtns();
+  updateResUI();
+  updateSidePanel();
+  updatePhaseLabel();
+
+  document.getElementById('turnNum').textContent='1';
+  document.getElementById('timerBox').textContent=PLAN_TIME;
+
+  lastTime=0;
+  requestAnimationFrame(gameLoop);
+}
+
+// === شرارات شاشة العنوان ===
+(function(){
+  const box=document.getElementById('embers');
+  for(let i=0;i<30;i++){
+    const e=document.createElement('div');
+    e.className='ember';
+    e.style.left=Math.random()*100+'%';
+    e.style.bottom='-10px';
+    e.style.animationDuration=(4+Math.random()*8)+'s';
+    e.style.animationDelay=Math.random()*8+'s';
+    e.style.width=(2+Math.random()*3)+'px';
+    e.style.height=e.style.width;
+    box.appendChild(e);
+  }
+})();
+</script>
+</body>
+</html>
